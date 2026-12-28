@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - run: /usr/bin/apt-get -y update
+      - run: /usr/bin/apt-get -y install libc6-dev
+
       - run:  ./build.sh
 
       - run:  ./elftool

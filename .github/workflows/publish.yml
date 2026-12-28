@@ -16,7 +16,7 @@ jobs:
         run: |
           cat > QUERY <<EOF
           {
-            repository(owner: "leleliu008", name: "elftool") {
+            repository(owner: "${{ github.repository_owner }}", name: "elftool") {
                 latestRelease {
                   name
                 }
@@ -55,42 +55,37 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['6.4']
+        dragonflybsd-version: ['6.4']
         profile: [debug, release]
 
     steps:
-      - run: curl -LO https://github.com/leleliu008/elftool-package-repository-dragonflybsd-6.4-x86_64/releases/download/2023.12.04/curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz
-      - run: tar xvf curl-8.3.0-dragonflybsd-6.4-x86_64.tar.xz --strip-components=1
-      - run: rm -rf include/ lib/ share/
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
 
       - uses: vmactions/dragonflybsd-vm@v1
         with:
-          release: "${{ matrix.version }}.0"
+          release: "${{ matrix.dragonflybsd-version }}.0"
           usesh: true
           sync: rsync
           copyback: true
           run: |
-            run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
-            }
-
             set -e
 
-            export PATH="$PWD/bin:$PATH"
+            run() {
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
+            }
 
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
             run ./ppkg setup
             run ./ppkg update
             run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-            run ./ppkg install dragonflybsd-${{ matrix.version }}-x86_64/elftool --static --profile=${{ matrix.profile }}
-            run ./ppkg bundle  dragonflybsd-${{ matrix.version }}-x86_64/elftool .tar.xz
+            run ./ppkg install dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64/elftool --static --profile=${{ matrix.profile }}
+            run ./ppkg bundle  dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool---dragonflybsd-${{ matrix.version }}-x86_64-${{ matrix.profile }}.tar.xz
-          path: elftool-*-dragonflybsd-${{ matrix.version }}-x86_64.${{ matrix.profile }}.tar.xz
+          name: elftool---dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-dragonflybsd-${{ matrix.dragonflybsd-version }}-x86_64.${{ matrix.profile }}.tar.xz
 
 
   midnightbsd:
@@ -103,33 +98,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['4.0']
+        midnightbsd-version: ['4.0']
         profile: [debug, release]
 
     steps:
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
+
       - uses: cross-platform-actions/action@master
         with:
           operating_system: midnightbsd
-          version: "${{ matrix.version }}.4"
+          version: "${{ matrix.midnightbsd-version }}.4"
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
             run ./ppkg setup --syspm
             run ./ppkg update
             run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-            run ./ppkg install midnightbsd-${{ matrix.version }}-amd64/elftool --static --profile=${{ matrix.profile }}
-            run ./ppkg bundle  midnightbsd-${{ matrix.version }}-amd64/elftool .tar.xz
+            run ./ppkg install midnightbsd-${{ matrix.midnightbsd-version }}-amd64/elftool --static --profile=${{ matrix.profile }}
+            run ./ppkg bundle  midnightbsd-${{ matrix.midnightbsd-version }}-amd64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool---midnightbsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
-          path: elftool-*-midnightbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+          name: elftool---midnightbsd-${{ matrix.midnightbsd-version }}-amd64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-midnightbsd-${{ matrix.midnightbsd-version }}-amd64.${{ matrix.profile }}.tar.xz
 
 
   freebsd:
@@ -142,38 +140,41 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['15.1', '15.0', '14.4', '14.3', '14.2', '14.1', '14.0', '13.5', '13.4', '13.3', '13.2']
+        freebsd-version: ['15.2', '15.1', '14.5', '14.4', '14.3', '14.2', '14.1', '14.0']
         profile: [debug, release]
 
     steps:
-      - uses: actions/checkout@v5
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: freebsd
-          version: ${{ matrix.version }}
+          version: ${{ matrix.freebsd-version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
 
-            run sudo pkg install -y curl
+            case ${{ matrix.freebsd-version }} in
+              13.*) SYSPM= ;;
+              *)    SYSPM='--syspm'
+            esac
 
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
-
-            run ./ppkg setup --syspm
+            run ./ppkg setup "$SYSPM"
             run ./ppkg update
             run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-            run ./ppkg install freebsd-${{ matrix.version }}-amd64/elftool --static --profile=${{ matrix.profile }}
-            run ./ppkg bundle  freebsd-${{ matrix.version }}-amd64/elftool .tar.xz
+            run ./ppkg install freebsd-${{ matrix.freebsd-version }}-amd64/elftool --static --profile=${{ matrix.profile }}
+            run ./ppkg bundle  freebsd-${{ matrix.freebsd-version }}-amd64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool---freebsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
-          path: elftool-*-freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+          name: elftool---freebsd-${{ matrix.freebsd-version }}-amd64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-freebsd-${{ matrix.freebsd-version }}-amd64.${{ matrix.profile }}.tar.xz
 
 
 
@@ -187,38 +188,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
+        openbsd-version: ['8.0', '7.9', '7.8', '7.7', '7.6', '7.5', '7.4', '7.3', '7.2']
         profile: [debug, release]
 
     steps:
-      - uses: actions/checkout@v5
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: openbsd
-          version: ${{ matrix.version }}
+          version: ${{ matrix.openbsd-version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
-
-            run sudo pkg_add curl
-
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
 
             run ./ppkg setup --syspm
             run ./ppkg update
             run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-            run ./ppkg install openbsd-${{ matrix.version }}-amd64/elftool --profile=${{ matrix.profile }}
-            run ./ppkg bundle  openbsd-${{ matrix.version }}-amd64/elftool .tar.xz
+            run ./ppkg install openbsd-${{ matrix.openbsd-version }}-amd64/elftool --profile=${{ matrix.profile }}
+            run ./ppkg bundle  openbsd-${{ matrix.openbsd-version }}-amd64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool---openbsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
-          path: elftool-*-openbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+          name: elftool---openbsd-${{ matrix.openbsd-version }}-amd64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-openbsd-${{ matrix.openbsd-version }}-amd64.${{ matrix.profile }}.tar.xz
 
 
 
@@ -232,45 +231,72 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ['10.1', '10.0', '9.4', '9.3', '9.2']
+        netbsd-version: ['11.1', '11.0', '10.2', '10.1', '10.0', '9.5', '9.4', '9.3', '9.2']
         profile: [debug, release]
 
     steps:
-      - uses: actions/checkout@v5
+      - run: curl --fail -LO https://curl.se/ca/cacert.pem
+
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
 
       - uses: cross-platform-actions/action@master
         with:
           operating_system: netbsd
-          version: ${{ matrix.version }}
+          version: ${{ matrix.netbsd-version }}
           shell: bash
           run: |
+            set -e
+
             run() {
-              printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "$*"
-              eval "$@"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m$*\033[0m"
+              "$@"
             }
-
-            run sudo pkgin -y install curl
-
-            run curl -LO -k https://curl.se/ca/cacert.pem
 
             run export SSL_CERT_FILE="$PWD/cacert.pem"
 
-            run curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
-            run chmod a+x ppkg
-
-            run ./ppkg setup --syspm
+            run ./ppkg setup
             run ./ppkg update
             run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-            run ./ppkg install netbsd-${{ matrix.version }}-amd64/elftool --static --profile=${{ matrix.profile }}
-            run ./ppkg bundle  netbsd-${{ matrix.version }}-amd64/elftool .tar.xz
+            run ./ppkg install netbsd-${{ matrix.netbsd-version }}-amd64/elftool --static --profile=${{ matrix.profile }}
+            run ./ppkg bundle  netbsd-${{ matrix.netbsd-version }}-amd64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool---netbsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
-          path: elftool-*-netbsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+          name: elftool---netbsd-${{ matrix.netbsd-version }}-amd64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-netbsd-${{ matrix.netbsd-version }}-amd64.${{ matrix.profile }}.tar.xz
 
 
-  macos:
+  cross:
+    if: needs.check.outputs.if-has-new-commit == 'yes'
+
+    needs: [check]
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['15.0', '13.5', '13.4', '13.3', '13.2']
+        profile: [debug, release]
+
+    steps:
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
+
+      - run: ./ppkg setup
+      - run: ./ppkg update
+      - run: ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
+      - run: ./ppkg install freebsd-${{ matrix.version }}-amd64/elftool --static --profile=${{ matrix.profile }}
+      - run: ./ppkg bundle  freebsd-${{ matrix.version }}-amd64/elftool .tar.xz
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: elftool---freebsd-${{ matrix.version }}-amd64-${{ matrix.profile }}.tar.xz
+          path: elftool-*-freebsd-${{ matrix.version }}-amd64.${{ matrix.profile }}.tar.xz
+
+
+  macos-arm64:
     needs: check
     if: needs.check.outputs.if-has-new-commit == 'yes'
 
@@ -279,24 +305,51 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target-version: ['10.15', '11.0', '12.0', '13.0', '14.0', '15.0', "26.0"]
-        target-arch: [x86_64, arm64]
+        macos-version: ["26.0", '15.0', '14.0', '13.0', '12.0', '11.0']
         profile: [debug, release]
 
     steps:
-      - run: curl -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
       - run: chmod a+x ppkg
 
       - run: ./ppkg setup
       - run: ./ppkg update
       - run: ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
-      - run: ./ppkg install macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/elftool --profile=${{ matrix.profile }}
-      - run: ./ppkg bundle  macos-${{ matrix.target-version }}-${{ matrix.target-arch }}/elftool .tar.xz
+      - run: ./ppkg install macos-${{ matrix.macos-version }}-arm64/elftool --profile=${{ matrix.profile }}
+      - run: ./ppkg bundle  macos-${{ matrix.macos-version }}-arm64/elftool .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
-          name: elftool-macos-${{ matrix.target-version }}-${{ matrix.target-arch }}.${{ matrix.profile }}.tar.xz
-          path: elftool-*.tar.xz
+          name: elftool-macos-${{ matrix.macos-version }}-arm64.${{ matrix.profile }}.tar.xz
+          path: elftool-macos-${{ matrix.macos-version }}-arm64.${{ matrix.profile }}.tar.xz
+
+
+  macos-x86_64:
+    needs: check
+    if: needs.check.outputs.if-has-new-commit == 'yes'
+
+    runs-on: macos-26-intel
+
+    strategy:
+      fail-fast: false
+      matrix:
+        macos-version: ["26.0", '15.0', '14.0', '13.0', '12.0', '11.0', '10.15']
+        profile: [debug, release]
+
+    steps:
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
+      - run: chmod a+x ppkg
+
+      - run: ./ppkg setup
+      - run: ./ppkg update
+      - run: ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
+      - run: ./ppkg install macos-${{ matrix.macos-version }}-x86_64/elftool --profile=${{ matrix.profile }}
+      - run: ./ppkg bundle  macos-${{ matrix.macos-version }}-x86_64/elftool .tar.xz
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: elftool-macos-${{ matrix.macos-version }}-x86_64.${{ matrix.profile }}.tar.xz
+          path: elftool-macos-${{ matrix.macos-version }}-x86_64.${{ matrix.profile }}.tar.xz
 
 
   linux:
@@ -314,19 +367,11 @@ jobs:
     steps:
       - run: |
           cat > run.sh <<EOF
-          set -ex
-
-          COLOR_GREEN='\033[0;32m'        # Green
-          COLOR_PURPLE='\033[0;35m'       # Purple
-          COLOR_OFF='\033[0m'             # Reset
-
-          echo() {
-              printf '%b\n' "\$*"
-          }
+          set -e
 
           run() {
-              echo "\${COLOR_PURPLE}==>\${COLOR_OFF} \${COLOR_GREEN}\$@\${COLOR_OFF}"
-              eval "\$*"
+              printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m\$*\033[0m"
+              "\$@"
           }
 
           ########################################################################
@@ -341,6 +386,7 @@ jobs:
 
           run wget https://raw.githubusercontent.com/leleliu008/ppkg/master/ppkg
           run chmod a+x ppkg
+
           run ./ppkg setup
           run ./ppkg update
           run ./ppkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
@@ -348,8 +394,16 @@ jobs:
           run ./ppkg bundle  elftool .tar.xz
           EOF
 
-      - run: curl -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
+      - run: curl --fail -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
       - run: chmod +x alpine-chroot-install
+
+      - run: |
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
+
       - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }} -p wget -p g++
       - run: /alpine/enter-chroot sh run.sh
       - run: /alpine/destroy
@@ -368,7 +422,7 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    container: ubuntu:24.04
+    container: ubuntu:26.04
 
     strategy:
       fail-fast: false
@@ -379,7 +433,7 @@ jobs:
       - run: apt -y update
       - run: apt -y install curl
 
-      - run: curl -LO https://raw.githubusercontent.com/leleliu008/ndk-pkg/master/ndk-pkg
+      - run: curl --fail -LO https://raw.githubusercontent.com/leleliu008/ndk-pkg/master/ndk-pkg
       - run: chmod +x ndk-pkg
 
       - run: ./ndk-pkg about
@@ -388,12 +442,12 @@ jobs:
 
       - run: ./ndk-pkg formula-set elftool git-sha ${{ needs.check.outputs.git-sha }}
 
-      - run: ./ndk-pkg install android-35-arm64-v8a,armeabi-v7a,x86_64,x86/elftool --static --profile=${{ matrix.profile }}
+      - run: ./ndk-pkg install android-37-arm64-v8a,armeabi-v7a,x86_64,x86/elftool --static --profile=${{ matrix.profile }}
 
-      - run: ./ndk-pkg bundle  android-35-arm64-v8a/elftool   .tar.xz
-      - run: ./ndk-pkg bundle  android-35-armeabi-v7a/elftool .tar.xz
-      - run: ./ndk-pkg bundle  android-35-x86_64/elftool      .tar.xz
-      - run: ./ndk-pkg bundle  android-35-x86/elftool         .tar.xz
+      - run: ./ndk-pkg bundle  android-37-arm64-v8a/elftool   .tar.xz
+      - run: ./ndk-pkg bundle  android-37-armeabi-v7a/elftool .tar.xz
+      - run: ./ndk-pkg bundle  android-37-x86_64/elftool      .tar.xz
+      - run: ./ndk-pkg bundle  android-37-x86/elftool         .tar.xz
 
       - uses: actions/upload-artifact@v6
         with:
@@ -402,7 +456,7 @@ jobs:
 
 
   publish:
-    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, macos, linux, android]
+    needs: [check, dragonflybsd, midnightbsd, freebsd, openbsd, netbsd, cross, macos-arm64, macos-x86_64, android, linux]
     if: needs.check.outputs.if-has-new-commit == 'yes'
 
     runs-on: ubuntu-latest
@@ -423,8 +477,18 @@ jobs:
       - run: git -c init.defaultBranch=master init
       - run: git remote add origin ${{ github.repositoryUrl }}
 
-      - id: version
-        run: printf "VERSION=%s\n" "$(bin/elftool --version)" >> "$GITHUB_OUTPUT"
+      - id: tagname
+        run: |
+          VERSION="$(ls elftool-*-linux-x86_64.*.tar.xz | cut -d- -f2)"
+          TAGNAME="$VERSION"
+          printf 'TAGNAME=%s\n' "$TAGNAME" >> "$GITHUB_OUTPUT"
 
       - run: |
-          gh release create '${{ steps.version.outputs.VERSION }}+${{ needs.check.outputs.git-sha }}' *.tar.xz --title '${{ steps.version.outputs.VERSION }}+${{ needs.check.outputs.git-sha }}' --notes 'build-from: https://github.com/leleliu008/elftool/tree/${{ needs.check.outputs.git-sha }}'
+          gh release create ${{ steps.tagname.outputs.TAGNAME }} --title ${{ steps.tagname.outputs.TAGNAME }} --notes 'build-from: https://github.com/${{ github.repository }}/tree/${{ needs.check.outputs.git-sha }}'
+
+      - run: |
+          for f in *
+          do
+            sleep 1s
+            gh release upload ${{ steps.tagname.outputs.TAGNAME }} "$f"
+          done
